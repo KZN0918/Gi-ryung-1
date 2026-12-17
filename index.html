@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>검지 지령 단말기 — THE INDEX PRESCRIPT TERMINAL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================
+       [커스터마이징 1] 색상 및 전체 테마 설정
+       아래 색상 코드를 바꾸면 단말기와 화면 글자 색이 즉시 바뀝니다.
+       ========================================================== */
+    :root {
+      --bg-void: #000000;            /* 전체 웹 배경색 */
+      --cyan-glow: #38c9ff;          /* 화면 시안 발광 색 */
+      --cyan-bright: #b6f0ff;        /* 화면 글자 메인 색 */
+      --cyan-dim: #1b6d96;           /* 보조 시안 색 */
+      --panel-bg: rgba(12, 16, 20, 0.92);
+      --panel-border: rgba(82, 196, 255, 0.28);
+      --gold-accent: #d8d4be;        /* 상단 브래킷 베이지-올리브 톤 */
+      --danger: #ff5f6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-void);
+      color: #e8f4fa;
+      font-family: "Noto Sans KR", "IBM Plex Mono", sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      position: relative;
+      padding: 84px 16px 32px;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(30, 144, 210, 0.12) 0%, rgba(0, 0, 0, 0) 58%),
+        var(--bg-void);
+    }
+
+    /* 좌측 상단 컨트롤 영역 */
+    .top-left-controls {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: #d6eefb;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.14s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: rgba(102, 212, 255, 0.7);
+      background: rgba(18, 28, 36, 0.96);
+      box-shadow: 0 0 14px rgba(56, 201, 255, 0.2);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 단말기 설정 패널 */
+    .settings-panel {
+      width: min(370px, calc(100vw - 32px));
+      max-height: calc(100dvh - 82px);
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 24px rgba(56, 201, 255, 0.12);
+      backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-panel.open {
+      display: flex;
+    }
+
+    .settings-panel::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .settings-panel::-webkit-scrollbar-thumb {
+      background: rgba(82, 196, 255, 0.35);
+      border-radius: 999px;
+    }
+
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .settings-section:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .manager-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan-bright);
+    }
+
+    /* 글자 출력 속도 (상 / 중 / 하) 버튼 그룹 */
+    .speed-btn-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .speed-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.045);
+      color: #b7ccd8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .speed-btn:hover {
+      background: rgba(56, 201, 255, 0.14);
+      border-color: rgba(56, 201, 255, 0.45);
+      color: #e6f8ff;
+    }
+
+    .speed-btn.active {
+      background: rgba(34, 152, 208, 0.34);
+      border-color: var(--cyan-glow);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 201, 255, 0.25);
+    }
+
+    /* 설정 내부 단말기 초기화 버튼 */
+    .reset-terminal-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 95, 109, 0.4);
+      background: rgba(255, 95, 109, 0.14);
+      color: #ffd5da;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .reset-terminal-btn:hover {
+      background: rgba(255, 95, 109, 0.28);
+      border-color: rgba(255, 95, 109, 0.72);
+      color: #ffffff;
+    }
+
+    .manager-count {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 201, 255, 0.14);
+      border: 1px solid rgba(56, 201, 255, 0.3);
+      color: var(--cyan-bright);
+    }
+
+    .manager-count.limit-reached {
+      background: rgba(255, 95, 109, 0.16);
+      border-color: rgba(255, 95, 109, 0.45);
+      color: #ff9da6;
+    }
+
+    .manager-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .manager-input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(4, 7, 10, 0.9);
+      color: #f0f9ff;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .manager-input:focus {
+      border-color: var(--cyan-glow);
+    }
+
+    .manager-add-btn {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 201, 255, 0.55);
+      background: rgba(34, 152, 208, 0.28);
+      color: #e6f8ff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .manager-add-btn:hover {
+      background: rgba(56, 201, 255, 0.42);
+    }
+
+    .char-counter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #8ba5b5;
+      padding: 0 2px;
+    }
+
+    .char-counter {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 700;
+      color: #9edcf7;
+    }
+
+    .char-counter.limit-reached {
+      color: var(--danger);
+    }
+
+    /* 사운드 MP3 업로드 행 */
+    .sound-upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .sound-file-name {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: #b7d7e8;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sound-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .sound-upload-label,
+    .sound-reset-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .sound-upload-label {
+      border: 1px solid rgba(56, 201, 255, 0.45);
+      background: rgba(56, 201, 255, 0.16);
+      color: var(--cyan-bright);
+    }
+
+    .sound-upload-label:hover {
+      background: rgba(56, 201, 255, 0.3);
+    }
+
+    .sound-reset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #b5c6d1;
+    }
+
+    .sound-reset-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .manager-list {
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .manager-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .manager-list::-webkit-scrollbar-thumb {
+      background: rgba(82, 196, 255, 0.35);
+      border-radius: 999px;
+    }
+
+    .prescript-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      line-height: 1.45;
+      color: #dbeaf2;
+    }
+
+    .prescript-item-text {
+      flex: 1;
+      min-width: 0;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .prescript-del-btn {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 95, 109, 0.35);
+      background: rgba(255, 95, 109, 0.12);
+      color: #ff8e99;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .prescript-del-btn:hover {
+      background: rgba(255, 95, 109, 0.32);
+      color: #ffffff;
+    }
+
+    .manager-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .manager-status {
+      font-size: 11px;
+      color: #82c8e8;
+      min-height: 16px;
+    }
+
+    .restore-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #c2d4df;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .restore-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    /* 상단 검지 엠블럼 타이틀 */
+    .index-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 18px;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .index-emblem-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--cyan-glow);
+      text-shadow: 0 0 12px rgba(56, 201, 255, 0.75);
+    }
+
+    /* 중앙 단말기 무대 */
+    .terminal-wrapper {
+      width: min(880px, 94vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .terminal-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 900 / 380;
+      cursor: pointer;
+      user-select: none;
+      outline: none;
+      transition: transform 0.12s ease, filter 0.18s ease;
+      filter: drop-shadow(0 24px 44px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 28px rgba(56, 201, 255, 0.12));
+    }
+
+    .terminal-stage:hover {
+      filter: drop-shadow(0 26px 46px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 36px rgba(56, 201, 255, 0.22));
+    }
+
+    .terminal-stage:active {
+      transform: scale(0.988);
+    }
+
+    .terminal-stage:focus-visible {
+      filter: drop-shadow(0 0 18px rgba(56, 201, 255, 0.65));
+    }
+
+    .terminal-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* SVG 내부 디스플레이와 정확히 일치하는 오버레이 */
+    .screen-overlay {
+      position: absolute;
+      left: 19.22%;
+      top: 32.89%;
+      width: 54.33%;
+      height: 27.63%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 14px;
+      overflow: hidden;
+      border-radius: 3px;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(56, 201, 255, 0.05) 0px,
+          rgba(56, 201, 255, 0.05) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+    }
+
+    .display-text {
+      width: 100%;
+      text-align: center;
+      color: var(--cyan-bright);
+      text-shadow:
+        0 0 6px rgba(56, 201, 255, 0.95),
+        0 0 16px rgba(56, 201, 255, 0.55);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      line-height: 1.24;
+      font-weight: 700;
+      transition: opacity 0.12s ease;
+    }
+
+    .display-text.state-idle {
+      font-family: "IBM Plex Mono", monospace;
+      letter-spacing: 0.18em;
+      padding-left: 0.18em;
+      font-weight: 700;
+    }
+
+    .display-text.state-clear {
+      font-family: "IBM Plex Mono", monospace;
+      letter-spacing: 0.12em;
+      color: #d4f7ff;
+      text-shadow:
+        0 0 8px rgba(84, 224, 255, 1),
+        0 0 22px rgba(56, 201, 255, 0.7);
+    }
+
+    .display-text.state-decoding {
+      font-family: "Noto Sans KR", "IBM Plex Mono", sans-serif;
+    }
+
+    .display-text.state-prescript {
+      font-family: "Noto Sans KR", sans-serif;
+    }
+
+    /* 우측 하단 작은 점멸 커서 (인게임 웹 디자인 디테일) */
+    .screen-cursor {
+      position: absolute;
+      right: 8px;
+      bottom: 7px;
+      width: 5px;
+      height: 11px;
+      border-radius: 1px;
+      background: var(--cyan-glow);
+      box-shadow: 0 0 8px var(--cyan-glow);
+      animation: cursorBlink 1.1s steps(2, start) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.12; }
+    }
+
+    /* 수신 플래시 효과 */
+    .terminal-stage.flash .screen-overlay {
+      animation: screenFlash 0.28s ease-out;
+    }
+
+    @keyframes screenFlash {
+      0% { background-color: rgba(88, 214, 255, 0.32); }
+      100% { background-color: transparent; }
+    }
+
+    /* 하단 조작 안내 */
+    .hint-bar {
+      font-size: 12px;
+      color: rgba(168, 206, 226, 0.62);
+      letter-spacing: 0.06em;
+      text-align: center;
+      user-select: none;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding-top: 76px;
+      }
+      .top-left-controls {
+        top: 12px;
+        left: 12px;
+      }
+      .ctrl-btn {
+        padding: 9px 12px;
+        font-size: 12px;
+      }
+      .screen-overlay {
+        padding: 4px 8px;
+      }
+      .screen-cursor {
+        right: 5px;
+        bottom: 4px;
+        width: 4px;
+        height: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 좌측 상단: 단말기 설정 버튼 및 통합 설정 패널 -->
+  <div class="top-left-controls">
+    <button id="toggleSettingsBtn" type="button" class="ctrl-btn" aria-expanded="false" aria-controls="settingsPanel">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+      <span>단말기 설정</span>
+    </button>
+
+    <section id="settingsPanel" class="settings-panel" aria-label="단말기 설정 패널">
+      <!-- 1. 글자 속도 (상 / 중 / 하) -->
+      <div class="settings-section">
+        <div class="manager-header">
+          <span>글자 출력 속도</span>
+          <span id="speedBadge" class="manager-count">중</span>
+        </div>
+        <div class="speed-btn-group" role="group" aria-label="글자 출력 속도 선택">
+          <button type="button" class="speed-btn" data-speed="fast">상 (빠름)</button>
+          <button type="button" class="speed-btn active" data-speed="normal">중 (보통)</button>
+          <button type="button" class="speed-btn" data-speed="slow">하 (느림)</button>
+        </div>
+      </div>
+
+      <!-- 2. 효과음 MP3 설정 -->
+      <div class="settings-section">
+        <div class="manager-header">
+          <span>효과음 (MP3)</span>
+        </div>
+        <div class="sound-upload-row">
+          <span id="soundFileName" class="sound-file-name">index_message.mp3 (기본)</span>
+          <div class="sound-actions">
+            <label for="soundFileInput" class="sound-upload-label">MP3 변경</label>
+            <button id="resetSoundBtn" type="button" class="sound-reset-btn" title="기본 사운드로 되돌리기">초기화</button>
+          </div>
+          <input id="soundFileInput" type="file" accept="audio/mpeg,audio/mp3,audio/*" class="hidden" />
+        </div>
+      </div>
+
+      <!-- 3. 지령 수정 (추가 / 삭제 / 복원) -->
+      <div class="settings-section">
+        <div class="manager-header">
+          <span>지령 수정</span>
+          <span id="prescriptCount" class="manager-count">0개</span>
+        </div>
+
+        <div class="manager-input-row">
+          <input
+            id="newPrescriptInput"
+            type="text"
+            class="manager-input"
+            maxlength="45"
+            placeholder="새 지령 입력 (최대 45자)"
+            autocomplete="off"
+          />
+          <button id="addPrescriptBtn" type="button" class="manager-add-btn">추가</button>
+        </div>
+
+        <div class="char-counter-row">
+          <span>화면 넘침 방지 제한</span>
+          <span id="charCounter" class="char-counter">0 / 45</span>
+        </div>
+
+        <div id="prescriptList" class="manager-list"></div>
+
+        <div class="manager-footer">
+          <span id="managerStatus" class="manager-status"></span>
+          <button id="restoreDefaultBtn" type="button" class="restore-btn">기본 지령 복원</button>
+        </div>
+      </div>
+
+      <!-- 4. 단말기 초기화 -->
+      <div class="settings-section">
+        <button id="resetBtn" type="button" class="reset-terminal-btn" aria-label="단말기 초기화">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>단말기 초기화 (******)</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 상단 타이틀 -->
+  <header class="index-header">
+    <div class="index-emblem-title">지령의 뜻대로</div>
+  </header>
+
+  <!-- 중앙 단말기 본체 -->
+  <main class="terminal-wrapper">
+    <div
+      id="terminal"
+      class="terminal-stage"
+      role="button"
+      tabindex="0"
+      aria-label="검지 지령 단말기. 클릭하면 지령을 수신하거나 클리어 상태로 전환합니다."
+    >
+      <!-- ==========================================================
+           [커스터마이징 2] 단말기 외형 (인게임 아이콘 & 웹 디자인 기반 SVG)
+           색상(fill/stroke)이나 도형 좌표를 수정해 단말기 모양을 바꿀 수 있습니다.
+           ========================================================== -->
+      <svg class="terminal-svg" viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <!-- 상단 베이지-올리브 브래킷 그라데이션 -->
+          <linearGradient id="bracketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e4e1cf" />
+            <stop offset="55%" stop-color="#d7d4be" />
+            <stop offset="100%" stop-color="#c3bfa6" />
+          </linearGradient>
+
+          <!-- 화이트 본체 음영 -->
+          <linearGradient id="bodyWhiteGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="78%" stop-color="#f2f3f4" />
+            <stop offset="100%" stop-color="#dcdedf" />
+          </linearGradient>
+
+          <!-- 하단 베이스 음영 -->
+          <linearGradient id="baseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f4f5f6" />
+            <stop offset="55%" stop-color="#e3e5e7" />
+            <stop offset="100%" stop-color="#c9cccf" />
+          </linearGradient>
+
+          <!-- 디스플레이 내부 깊이감 -->
+          <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#03070b" />
+            <stop offset="50%" stop-color="#071019" />
+            <stop offset="100%" stop-color="#04080d" />
+          </linearGradient>
+        </defs>
+
+        <!-- 1. 좌측 측면 어두운 입체 베벨 -->
+        <polygon
+          points="42,96 86,96 86,272 52,334 42,275"
+          fill="#4a4d50"
+          stroke="#000000"
+          stroke-width="10"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="56,120 78,120 78,266 56,288"
+          fill="#6e7276"
+          opacity="0.65"
+        />
+
+        <!-- 2. 하단 베이스 파츠 (화이트/그레이 + 우측 사선 빗금) -->
+        <polygon
+          points="86,268 810,268 776,342 56,342"
+          fill="url(#baseGrad)"
+          stroke="#000000"
+          stroke-width="10"
+          stroke-linejoin="round"
+        />
+        <!-- 좌측 하단 음영 포인트 -->
+        <polygon
+          points="86,273 108,273 86,337 64,337"
+          fill="#9fa3a7"
+        />
+        <!-- 우측 하단 검은 사선 빗금 1 -->
+        <polygon
+          points="616,340 668,286 694,286 642,340"
+          fill="#111316"
+        />
+        <!-- 우측 하단 어두운 사선 블록 -->
+        <polygon
+          points="674,340 726,286 800,286 774,340"
+          fill="#1a1d21"
+        />
+        <line x1="726" y1="292" x2="795" y2="292" stroke="#3c4046" stroke-width="4" />
+
+        <!-- 3. 메인 화이트 바디 전면부 -->
+        <polygon
+          points="86,92 706,92 792,152 792,268 86,268"
+          fill="url(#bodyWhiteGrad)"
+          stroke="#000000"
+          stroke-width="10"
+          stroke-linejoin="round"
+        />
+
+        <!-- 우측 측면 돌출 흰색 립 -->
+        <polygon
+          points="792,190 830,190 830,268 792,268"
+          fill="#e7e9eb"
+          stroke="#000000"
+          stroke-width="10"
+          stroke-linejoin="round"
+        />
+
+        <!-- 화이트 바디 내부 음영 디테일 (우측 코너 세로/사선 셰이딩) -->
+        <polygon
+          points="706,102 782,156 782,258 726,258 726,142"
+          fill="#d9dcdf"
+          opacity="0.7"
+        />
+
+        <!-- 좌측 수직 패널라인 (인게임 디자인 디테일) -->
+        <line x1="126" y1="98" x2="126" y2="246" stroke="#000000" stroke-width="8" stroke-linecap="square" />
+        <line x1="126" y1="246" x2="155" y2="246" stroke="#000000" stroke-width="8" stroke-linecap="square" />
+
+        <!-- 4. 디스플레이 이중 블랙 프레임 -->
+        <rect
+          x="155"
+          y="110"
+          width="525"
+          height="135"
+          rx="4"
+          fill="#ffffff"
+          stroke="#000000"
+          stroke-width="8"
+        />
+        <!-- 실제 검은 OLED 화면 영역 (screen-overlay와 좌표 100% 일치) -->
+        <rect
+          x="173"
+          y="125"
+          width="489"
+          height="105"
+          rx="3"
+          fill="url(#screenGrad)"
+          stroke="#0a1926"
+          stroke-width="3"
+        />
+
+        <!-- 5. 상단 ~ 우측 모서리 올리브-베이지 브래킷 -->
+        <polygon
+          points="74,34 736,34 854,114 854,194 784,194 784,148 704,92 42,92"
+          fill="url(#bracketGrad)"
+          stroke="#000000"
+          stroke-width="10"
+          stroke-linejoin="round"
+        />
+
+        <!-- 브래킷 상단 하이라이트 엣지 -->
+        <polyline
+          points="80,44 732,44 844,120"
+          fill="none"
+          stroke="#f4f2e6"
+          stroke-width="4"
+          opacity="0.8"
+        />
+
+        <!-- 상단 브래킷 내부 3개 올리브-그레이 각진 패턴 -->
+        <!-- 패턴 1 (좌측) -->
+        <polygon
+          points="132,50 222,50 194,80 104,80"
+          fill="#676455"
+        />
+        <!-- 패턴 2 (중앙 긴 사다리꼴) -->
+        <polygon
+          points="290,50 554,50 524,80 260,80"
+          fill="#676455"
+        />
+        <!-- 패턴 3 (우측 꺾임 쉐브론) -->
+        <polygon
+          points="628,50 724,50 822,118 796,148 712,84 604,84"
+          fill="#676455"
+        />
+      </svg>
+
+      <!-- 디스플레이 텍스트 오버레이 -->
+      <div id="screenOverlay" class="screen-overlay">
+        <div id="displayText" class="display-text state-idle">******</div>
+        <span class="screen-cursor" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="hint-bar">단말기를 클릭하면 지령을 수신합니다 · 재클릭 시 -clear- 전환</div>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "index_terminal_prescripts_v1";
+      const SOUND_STORAGE_KEY = "index_terminal_custom_mp3_v1";
+      const SOUND_NAME_KEY = "index_terminal_custom_mp3_name_v1";
+      const SPEED_STORAGE_KEY = "index_terminal_text_speed_v1";
+
+      // 화면 넘침 방지를 위한 지령 최대 글자 수 제한
+      const MAX_PRESCRIPT_LENGTH = 45;
+      // 최대 지령 등록 개수 제한
+      const MAX_PRESCRIPT_COUNT = 50;
+
+      // 글자 출력 속도 프리셋 (상 / 중 / 하)
+      const SPEED_PRESETS = {
+        fast: { label: "상", intervalMs: 20, ticksPerChar: 1 },
+        normal: { label: "중", intervalMs: 32, ticksPerChar: 2 },
+        slow: { label: "하", intervalMs: 55, ticksPerChar: 3 }
+      };
+
+      // ==========================================================
+      // [커스터마이징 4] 기본 지령 목록 (최대 45자 권장)
+      // 원하는 지령 문구를 추가하거나 수정할 수 있습니다.
+      // ==========================================================
+      const DEFAULT_PRESCRIPTS = [
+        "정오 전까지 가장 먼저 마주친 사람에게 인사할 것.",
+        "오늘 마시는 첫 번째 음료는 세 모금 만에 비울 것.",
+        "왼발부터 내디뎌 문지방을 세 번 넘을 것.",
+        "시계 초침이 12에 닿을 때 눈을 세 번 깜빡일 것.",
+        "주변에서 가장 파란 물건을 5초간 응시할 것.",
+        "오른손으로 책상 모서리를 두 번 가볍게 두드릴 것.",
+        "오늘 듣는 세 번째 노래의 제목을 기억해 둘 것.",
+        "가장 가까운 창문 밖에서 움직이는 것을 하나 찾을 것.",
+        "호흡을 4초간 들이마시고 4초간 천천히 내쉴 것.",
+        "손바닥을 펼쳤다가 주먹을 쥐는 동작을 5회 반복할 것.",
+        "가장 먼저 눈에 들어온 글자의 획수를 마음속으로 셀 것.",
+        "자리를 떠나기 전 의자를 반듯하게 정리해 둘 것.",
+        "종이컵을 집어 들기 전에 윗부분을 두 번 두드릴 것."
+      ];
+
+      // DOM 요소 참조
+      const terminalEl = document.getElementById("terminal");
+      const screenOverlay = document.getElementById("screenOverlay");
+      const displayText = document.getElementById("displayText");
+      const resetBtn = document.getElementById("resetBtn");
+      const toggleSettingsBtn = document.getElementById("toggleSettingsBtn");
+      const settingsPanel = document.getElementById("settingsPanel");
+      const speedBadge = document.getElementById("speedBadge");
+      const speedButtons = document.querySelectorAll(".speed-btn");
+      const prescriptCount = document.getElementById("prescriptCount");
+      const newPrescriptInput = document.getElementById("newPrescriptInput");
+      const addPrescriptBtn = document.getElementById("addPrescriptBtn");
+      const charCounter = document.getElementById("charCounter");
+      const prescriptList = document.getElementById("prescriptList");
+      const restoreDefaultBtn = document.getElementById("restoreDefaultBtn");
+      const managerStatus = document.getElementById("managerStatus");
+      const soundFileInput = document.getElementById("soundFileInput");
+      const soundFileName = document.getElementById("soundFileName");
+      const resetSoundBtn = document.getElementById("resetSoundBtn");
+
+      // 상태 관리 변수
+      const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*@!?+-=/";
+      let prescripts = [];
+      let currentSpeed = "normal"; // "fast" | "normal" | "slow"
+      let currentState = "IDLE"; // "IDLE" | "DECODING" | "PRESCRIPT" | "CLEAR"
+      let scrambleTimer = null;
+      let lastPrescriptIndex = -1;
+      let statusTimer = null;
+
+      // Web Audio API 컨텍스트
+      let audioCtx = null;
+      let masterEchoInput = null;
+
+      function ensureAudioContext() {
+        try {
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            audioCtx = new AudioCtx();
+
+            // 얇은 금속성 잔향을 위한 짧은 딜레이 에코 체인
+            const delayNode = audioCtx.createDelay(0.5);
+            delayNode.delayTime.value = 0.085;
+            const feedbackGain = audioCtx.createGain();
+            feedbackGain.gain.value = 0.22;
+            const wetFilter = audioCtx.createBiquadFilter();
+            wetFilter.type = "highpass";
+            wetFilter.frequency.value = 800;
+
+            masterEchoInput = audioCtx.createGain();
+            masterEchoInput.gain.value = 0.3;
+
+            masterEchoInput.connect(delayNode);
+            delayNode.connect(wetFilter);
+            wetFilter.connect(audioCtx.destination);
+            wetFilter.connect(feedbackGain);
+            feedbackGain.connect(delayNode);
+          }
+
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          console.warn("AudioContext 초기화 실패:", err);
+        }
+      }
+
+      // 기본 단일 톤 합성 도우미
+      function playTone({ freq = 880, endFreq = null, duration = 0.1, type = "sine", volume = 0.1, delay = 0, useEcho = false }) {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        try {
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (useEcho && masterEchoInput) {
+            gain.connect(masterEchoInput);
+          }
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          console.warn("오디오 톤 재생 실패:", err);
+        }
+      }
+
+      // ==========================================================
+      // [커스터마이징 3] 비프음 / 효과음 변경
+      // 1) 같은 폴더에 'index_message.mp3' 파일을 넣으면 자동으로 재생됩니다.
+      // 2) 좌측 상단 [단말기 설정 -> MP3 변경]으로 선택하면 브라우저에 자동 저장됩니다.
+      // ==========================================================
+      const DEFAULT_AUDIO_PATH = "index_message.mp3";
+      let customAudioUrl = DEFAULT_AUDIO_PATH;
+      let hasCustomMp3 = false;     // 사용자가 커스텀 MP3를 지정했는지 여부
+      let mp3UsedThisCycle = false; // 현재 지령 수신에 MP3가 사용되었는지 여부 (해독 종료까지 유지)
+      let activeAudio = null;
+
+      function loadSavedAudio() {
+        try {
+          const savedDataUrl = localStorage.getItem(SOUND_STORAGE_KEY);
+          const savedName = localStorage.getItem(SOUND_NAME_KEY);
+          if (savedDataUrl) {
+            customAudioUrl = savedDataUrl;
+            hasCustomMp3 = true;
+            soundFileName.textContent = savedName || "커스텀 MP3 (저장됨)";
+          }
+        } catch (err) {
+          console.warn("저장된 MP3 불러오기 실패:", err);
+        }
+      }
+
+      function stopCustomMp3() {
+        if (activeAudio) {
+          try {
+            activeAudio.pause();
+            activeAudio.currentTime = 0;
+          } catch (err) {
+            // 정지 오류 무시
+          }
+          activeAudio = null;
+        }
+      }
+
+      function playCustomMp3() {
+        stopCustomMp3();
+        mp3UsedThisCycle = true;
+        try {
+          const audio = new Audio(customAudioUrl);
+          activeAudio = audio;
+
+          audio.addEventListener("ended", () => {
+            if (activeAudio === audio) {
+              activeAudio = null;
+            }
+          });
+
+          const playPromise = audio.play();
+          if (playPromise !== undefined) {
+            playPromise.catch((err) => {
+              // 재생 도중 중단된(AbortError) 경우에는 폴백 비프음을 울리지 않음
+              if (err && err.name === "AbortError") {
+                return;
+              }
+              if (activeAudio === audio) {
+                activeAudio = null;
+              }
+              // 사용자가 커스텀 MP3를 직접 지정한 경우 기존 합성 비프음으로 폴백하지 않음
+              if (hasCustomMp3) {
+                console.warn("커스텀 MP3 재생 실패:", err);
+                return;
+              }
+              // 기본 경로(index_message.mp3) 파일이 없을 때만 내장 합성음으로 폴백
+              mp3UsedThisCycle = false;
+              playFallbackReceiveSound();
+            });
+          }
+        } catch (err) {
+          if (!hasCustomMp3) {
+            mp3UsedThisCycle = false;
+            playFallbackReceiveSound();
+          }
+        }
+      }
+
+      // 폴백 수신음: 소형 검지 단말기 피에조 스피커 특유의 날카로운 디지털 호출기 펄스
+      function playFallbackReceiveSound() {
+        ensureAudioContext();
+        if (!audioCtx) return;
+
+        try {
+          const now = audioCtx.currentTime;
+          const bandFilter = audioCtx.createBiquadFilter();
+          bandFilter.type = "bandpass";
+          bandFilter.frequency.value = 2550;
+          bandFilter.Q.value = 2.0;
+
+          const masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.22;
+
+          bandFilter.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+          if (masterEchoInput) {
+            masterGain.connect(masterEchoInput);
+          }
+
+          const pulses = [
+            { offset: 0.00, dur: 0.045, freq: 2560 },
+            { offset: 0.065, dur: 0.045, freq: 2560 },
+            { offset: 0.13, dur: 0.045, freq: 2560 },
+            { offset: 0.195, dur: 0.055, freq: 2620 },
+            { offset: 0.32, dur: 0.045, freq: 2560 },
+            { offset: 0.385, dur: 0.045, freq: 2560 },
+            { offset: 0.45, dur: 0.045, freq: 2560 },
+            { offset: 0.515, dur: 0.085, freq: 2680 }
+          ];
+
+          pulses.forEach(({ offset, dur, freq }) => {
+            const t = now + offset;
+            const oscMain = audioCtx.createOscillator();
+            const oscHarm = audioCtx.createOscillator();
+            const pulseGain = audioCtx.createGain();
+
+            oscMain.type = "square";
+            oscMain.frequency.setValueAtTime(freq, t);
+
+            oscHarm.type = "triangle";
+            oscHarm.frequency.setValueAtTime(freq * 1.015, t);
+
+            pulseGain.gain.setValueAtTime(0.0001, t);
+            pulseGain.gain.linearRampToValueAtTime(0.55, t + 0.003);
+            pulseGain.gain.setValueAtTime(0.5, t + Math.max(0.005, dur - 0.008));
+            pulseGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+            oscMain.connect(pulseGain);
+            oscHarm.connect(pulseGain);
+            pulseGain.connect(bandFilter);
+
+            oscMain.start(t);
+            oscHarm.start(t);
+            oscMain.stop(t + dur + 0.01);
+            oscHarm.stop(t + dur + 0.01);
+          });
+        } catch (err) {
+          console.warn("폴백 수신음 재생 실패:", err);
+        }
+      }
+
+      // 1) 지령 수신음
+      function playReceiveSound() {
+        playCustomMp3();
+      }
+
+      // 2) 해독 중 기계적 틱 소리 (MP3 사용 시 기존 비프음이 섞이지 않도록 완전 차단)
+      function playDecodeTick() {
+        if (hasCustomMp3 || mp3UsedThisCycle) return;
+        playTone({
+          freq: 1750 + Math.random() * 450,
+          duration: 0.022,
+          type: "square",
+          volume: 0.025,
+          delay: 0,
+          useEcho: false
+        });
+      }
+
+      // 3) 지령 확정음 (MP3 사용 시 기존 비프음이 섞이지 않도록 완전 차단)
+      function playCompleteSound() {
+        if (hasCustomMp3 || mp3UsedThisCycle) return;
+        playTone({ freq: 1046, duration: 0.16, type: "sine", volume: 0.08, delay: 0, useEcho: true });
+        playTone({ freq: 1568, duration: 0.2, type: "triangle", volume: 0.055, delay: 0.02, useEcho: true });
+      }
+
+      // 4) 클리어(-clear-) 전환음
+      function playClearSound() {
+        playTone({ freq: 988, duration: 0.1, type: "triangle", volume: 0.09, delay: 0, useEcho: true });
+        playTone({ freq: 659, duration: 0.18, type: "sine", volume: 0.09, delay: 0.09, useEcho: true });
+      }
+
+      // 5) 초기화음
+      function playResetSound() {
+        playTone({ freq: 640, endFreq: 240, duration: 0.16, type: "sine", volume: 0.08, delay: 0, useEcho: false });
+      }
+
+      // ==========================================================
+      // 디스플레이 텍스트 자동 크기 조절 (화면 넘침 방지 + 큰 시인성)
+      // ==========================================================
+      function fitDisplayText() {
+        const containerW = screenOverlay.clientWidth;
+        const containerH = screenOverlay.clientHeight;
+        if (!containerW || !containerH) return;
+
+        // IDLE(******) 또는 CLEAR(-clear-) 상태: 큼직하게 화면 중앙 맞춤
+        if (currentState === "IDLE" || currentState === "CLEAR") {
+          const targetSize = Math.max(16, Math.min(Math.round(containerH * 0.54), 56));
+          displayText.style.fontSize = `${targetSize}px`;
+          displayText.style.lineHeight = "1.1";
+
+          let size = targetSize;
+          while (
+            size > 12 &&
+            (displayText.scrollWidth > containerW - 14 || displayText.scrollHeight > containerH - 6)
+          ) {
+            size -= 1;
+            displayText.style.fontSize = `${size}px`;
+          }
+          return;
+        }
+
+        // 지령(DECODING / PRESCRIPT) 상태: 최대 크기에서 시작해 영역 안에 꽉 차게 축소
+        const maxSize = Math.max(16, Math.min(Math.round(containerH * 0.44), 40));
+        const minSize = 11;
+        let size = maxSize;
+
+        displayText.style.lineHeight = "1.22";
+        displayText.style.fontSize = `${size}px`;
+
+        while (
+          size > minSize &&
+          (displayText.scrollHeight > containerH - 8 || displayText.scrollWidth > containerW - 14)
+        ) {
+          size -= 1;
+          displayText.style.fontSize = `${size}px`;
+        }
+      }
+
+      // ==========================================================
+      // 지령 목록 저장 / 불러오기 / 관리 UI
+      // ==========================================================
+      function sanitizePrescript(text) {
+        return String(text || "").trim().slice(0, MAX_PRESCRIPT_LENGTH);
+      }
+
+      function loadPrescripts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              prescripts = parsed.map(sanitizePrescript).filter(Boolean).slice(0, MAX_PRESCRIPT_COUNT);
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn("지령 목록 로드 실패:", err);
+        }
+        prescripts = DEFAULT_PRESCRIPTS.map(sanitizePrescript).slice(0, MAX_PRESCRIPT_COUNT);
+      }
+
+      function savePrescripts() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(prescripts));
+        } catch (err) {
+          console.warn("지령 목록 저장 실패:", err);
+        }
+      }
+
+      // 글자 속도 불러오기 / 적용
+      function applySpeedUI() {
+        const preset = SPEED_PRESETS[currentSpeed] || SPEED_PRESETS.normal;
+        speedBadge.textContent = preset.label;
+        speedButtons.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.speed === currentSpeed);
+        });
+      }
+
+      function loadSavedSpeed() {
+        try {
+          const saved = localStorage.getItem(SPEED_STORAGE_KEY);
+          if (saved && SPEED_PRESETS[saved]) {
+            currentSpeed = saved;
+          }
+        } catch (err) {
+          console.warn("글자 속도 설정 로드 실패:", err);
+        }
+        applySpeedUI();
+      }
+
+      function setTextSpeed(speedKey) {
+        if (!SPEED_PRESETS[speedKey]) return;
+        currentSpeed = speedKey;
+        applySpeedUI();
+        try {
+          localStorage.setItem(SPEED_STORAGE_KEY, speedKey);
+        } catch (err) {
+          console.warn("글자 속도 설정 저장 실패:", err);
+        }
+        showManagerStatus(`글자 속도가 '${SPEED_PRESETS[speedKey].label}'으로 변경되었습니다.`);
+      }
+
+      function showManagerStatus(msg) {
+        managerStatus.textContent = msg;
+        if (statusTimer) clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          managerStatus.textContent = "";
+        }, 2400);
+      }
+
+      function updateCharCounter() {
+        const len = newPrescriptInput.value.length;
+        charCounter.textContent = `${len} / ${MAX_PRESCRIPT_LENGTH}`;
+        charCounter.classList.toggle("limit-reached", len >= MAX_PRESCRIPT_LENGTH);
+      }
+
+      function renderPrescriptManager() {
+        prescriptCount.textContent = `${prescripts.length} / ${MAX_PRESCRIPT_COUNT}개`;
+        prescriptCount.classList.toggle("limit-reached", prescripts.length >= MAX_PRESCRIPT_COUNT);
+        prescriptList.innerHTML = "";
+
+        if (prescripts.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "prescript-item";
+          empty.textContent = "등록된 지령이 없습니다. 위에서 새 지령을 추가해 주세요.";
+          prescriptList.appendChild(empty);
+          return;
+        }
+
+        prescripts.forEach((text, index) => {
+          const item = document.createElement("div");
+          item.className = "prescript-item";
+
+          const span = document.createElement("span");
+          span.className = "prescript-item-text";
+          span.textContent = `${index + 1}. ${text}`;
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "prescript-del-btn";
+          delBtn.textContent = "×";
+          delBtn.setAttribute("aria-label", `${index + 1}번 지령 삭제`);
+          delBtn.addEventListener("click", () => {
+            prescripts.splice(index, 1);
+            if (lastPrescriptIndex >= prescripts.length) {
+              lastPrescriptIndex = -1;
+            }
+            savePrescripts();
+            renderPrescriptManager();
+            showManagerStatus("지령이 삭제되었습니다.");
+          });
+
+          item.appendChild(span);
+          item.appendChild(delBtn);
+          prescriptList.appendChild(item);
+        });
+      }
+
+      function addPrescript() {
+        if (prescripts.length >= MAX_PRESCRIPT_COUNT) {
+          showManagerStatus(`지령은 최대 ${MAX_PRESCRIPT_COUNT}개까지 등록할 수 있습니다.`);
+          return;
+        }
+        const cleaned = sanitizePrescript(newPrescriptInput.value);
+        if (!cleaned) {
+          showManagerStatus("지령 문구를 입력해 주세요.");
+          newPrescriptInput.focus();
+          return;
+        }
+        prescripts.unshift(cleaned);
+        newPrescriptInput.value = "";
+        updateCharCounter();
+        savePrescripts();
+        renderPrescriptManager();
+        showManagerStatus("새 지령이 추가되었습니다.");
+      }
+
+      // ==========================================================
+      // 단말기 상태 전환 및 해독 연출
+      // ==========================================================
+      function stopScramble() {
+        if (scrambleTimer !== null) {
+          clearInterval(scrambleTimer);
+          scrambleTimer = null;
+        }
+      }
+
+      function triggerFlash() {
+        terminalEl.classList.remove("flash");
+        void terminalEl.offsetWidth;
+        terminalEl.classList.add("flash");
+      }
+
+      function pickRandomPrescript() {
+        if (prescripts.length === 0) {
+          return "등록된 지령이 없습니다. 지령을 추가할 것.";
+        }
+        if (prescripts.length === 1) {
+          lastPrescriptIndex = 0;
+          return prescripts[0];
+        }
+        let nextIndex = Math.floor(Math.random() * prescripts.length);
+        if (nextIndex === lastPrescriptIndex) {
+          nextIndex = (nextIndex + 1) % prescripts.length;
+        }
+        lastPrescriptIndex = nextIndex;
+        return prescripts[nextIndex];
+      }
+
+      function randomScrambleChar() {
+        return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+      }
+
+      function startPrescriptDecode() {
+        stopScramble();
+        const targetText = pickRandomPrescript();
+        const chars = Array.from(targetText);
+        const speedPreset = SPEED_PRESETS[currentSpeed] || SPEED_PRESETS.normal;
+
+        currentState = "DECODING";
+        displayText.className = "display-text state-decoding";
+        triggerFlash();
+        playReceiveSound();
+
+        // 최종 문장 길이에 맞춰 폰트 크기를 미리 계산해 해독 중 글자 흔들림 방지
+        displayText.textContent = targetText;
+        fitDisplayText();
+
+        let revealedCount = 0;
+        let tickCount = 0;
+
+        scrambleTimer = setInterval(() => {
+          tickCount += 1;
+
+          if (tickCount % speedPreset.ticksPerChar === 0) {
+            revealedCount += 1;
+            if (revealedCount % 2 === 1) {
+              playDecodeTick();
+            }
+          }
+
+          let output = "";
+          for (let i = 0; i < chars.length; i += 1) {
+            if (i < revealedCount) {
+              output += chars[i];
+            } else if (chars[i] === " ") {
+              output += " ";
+            } else {
+              output += randomScrambleChar();
+            }
+          }
+
+          displayText.textContent = output;
+
+          if (revealedCount >= chars.length) {
+            stopScramble();
+            currentState = "PRESCRIPT";
+            displayText.className = "display-text state-prescript";
+            displayText.textContent = targetText;
+            fitDisplayText();
+            playCompleteSound();
+          }
+        }, speedPreset.intervalMs);
+      }
+
+      function showClear() {
+        stopScramble();
+        stopCustomMp3();
+        mp3UsedThisCycle = false;
+        currentState = "CLEAR";
+        displayText.className = "display-text state-clear";
+        displayText.textContent = "-clear-";
+        fitDisplayText();
+        triggerFlash();
+        playClearSound();
+      }
+
+      function resetTerminal() {
+        stopScramble();
+        stopCustomMp3();
+        mp3UsedThisCycle = false;
+        currentState = "IDLE";
+        displayText.className = "display-text state-idle";
+        displayText.textContent = "******";
+        fitDisplayText();
+        playResetSound();
+      }
+
+      function handleTerminalActivate() {
+        if (currentState === "IDLE" || currentState === "CLEAR") {
+          startPrescriptDecode();
+        } else {
+          // DECODING 중이거나 PRESCRIPT 표시 중 클릭 시 -clear- 출력
+          showClear();
+        }
+      }
+
+      // ==========================================================
+      // 이벤트 바인딩
+      // ==========================================================
+      terminalEl.addEventListener("click", handleTerminalActivate);
+
+      terminalEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleTerminalActivate();
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        resetTerminal();
+        showManagerStatus("단말기가 초기 상태로 초기화되었습니다.");
+      });
+
+      toggleSettingsBtn.addEventListener("click", () => {
+        const isOpen = settingsPanel.classList.toggle("open");
+        toggleSettingsBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      speedButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setTextSpeed(btn.dataset.speed);
+        });
+      });
+
+      addPrescriptBtn.addEventListener("click", addPrescript);
+
+      newPrescriptInput.addEventListener("input", updateCharCounter);
+
+      newPrescriptInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addPrescript();
+        }
+      });
+
+      restoreDefaultBtn.addEventListener("click", () => {
+        prescripts = DEFAULT_PRESCRIPTS.map(sanitizePrescript).slice(0, MAX_PRESCRIPT_COUNT);
+        lastPrescriptIndex = -1;
+        savePrescripts();
+        renderPrescriptManager();
+        showManagerStatus("기본 지령 목록으로 복원되었습니다.");
+      });
+
+      // MP3 파일 직접 선택 시 즉시 교체 및 localStorage 저장
+      soundFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        soundFileName.textContent = file.name;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          if (typeof dataUrl === "string") {
+            if (customAudioUrl && customAudioUrl.startsWith("blob:")) {
+              URL.revokeObjectURL(customAudioUrl);
+            }
+            customAudioUrl = dataUrl;
+            hasCustomMp3 = true;
+            try {
+              localStorage.setItem(SOUND_STORAGE_KEY, dataUrl);
+              localStorage.setItem(SOUND_NAME_KEY, file.name);
+              showManagerStatus("MP3 효과음이 저장되었습니다.");
+            } catch (err) {
+              console.warn("MP3 용량이 커서 현재 세션에만 적용됩니다:", err);
+              showManagerStatus("MP3가 현재 세션에 적용되었습니다.");
+            }
+            playCustomMp3();
+          }
+        };
+        reader.onerror = () => {
+          if (customAudioUrl && customAudioUrl.startsWith("blob:")) {
+            URL.revokeObjectURL(customAudioUrl);
+          }
+          customAudioUrl = URL.createObjectURL(file);
+          hasCustomMp3 = true;
+          showManagerStatus("MP3가 임시 적용되었습니다.");
+          playCustomMp3();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // MP3 기본값 복원
+      resetSoundBtn.addEventListener("click", () => {
+        stopCustomMp3();
+        if (customAudioUrl && customAudioUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(customAudioUrl);
+        }
+        customAudioUrl = DEFAULT_AUDIO_PATH;
+        hasCustomMp3 = false;
+        mp3UsedThisCycle = false;
+        soundFileInput.value = "";
+        soundFileName.textContent = "index_message.mp3 (기본)";
+        try {
+          localStorage.removeItem(SOUND_STORAGE_KEY);
+          localStorage.removeItem(SOUND_NAME_KEY);
+        } catch (err) {
+          // 무시
+        }
+        showManagerStatus("기본 효과음 경로로 초기화되었습니다.");
+      });
+
+      // 창 크기 변경 시 텍스트 크기 자동 재계산
+      window.addEventListener("resize", fitDisplayText);
+
+      // 초기 실행
+      loadPrescripts();
+      loadSavedAudio();
+      loadSavedSpeed();
+      updateCharCounter();
+      renderPrescriptManager();
+      window.addEventListener("load", fitDisplayText);
+      requestAnimationFrame(fitDisplayText);
+    })();
+  </script>
+</body>
+</html>
